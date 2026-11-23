@@ -2,7 +2,7 @@ using SpaceInvadersArmory;
 
 namespace Models.SpaceShips;
 
-public class Spaceship : ISpaceship
+public abstract class Spaceship : ISpaceship
 {
     private readonly List<Weapon> _weapons = new List<Weapon>();
 
@@ -16,13 +16,20 @@ public class Spaceship : ISpaceship
     public IReadOnlyList<Weapon> Weapons => _weapons;
     public double AverageDamages => _weapons.Sum(weapon => weapon.AverageDamage);
 
-    public Spaceship(string name, double maxStructure, double maxShield)
+    // Faux par défaut : seul le vaisseau du joueur (ViperMKII) redéfinit cette propriété
+    public virtual bool BelongsToPlayer => false;
+
+    // Source de hasard du vaisseau (armes, esquives, aptitudes) : injectable, par exemple un Random à graine fixe pour les tests
+    protected Random RandomGenerator { get; }
+
+    public Spaceship(string name, double maxStructure, double maxShield, Random? random = null)
     {
         Name = name;
         MaxStructure = maxStructure;
         MaxShield = maxShield;
         CurrentStructure = MaxStructure;
         CurrentShield = MaxShield;
+        RandomGenerator = random ?? Random.Shared;
     }
 
     public void AddWeapon(Weapon weapon)
@@ -81,5 +88,88 @@ public class Spaceship : ISpaceship
         Console.WriteLine($"Armes ({_weapons.Count}/{MaxWeapons}) :");
         ViewWeapons();
         Console.WriteLine($"Dégâts moyens : {AverageDamages}");
+    }
+
+    /// <summary>
+    /// Répartit les dégâts d'un tir : le bouclier absorbe en premier, le reste retombe sur la structure.
+    /// Virtuelle : certains vaisseaux (Rocinante) esquivent une partie des tirs.
+    /// </summary>
+    public virtual void TakeDamages(double damages)
+    {
+        if (damages <= 0)
+        {
+            return;
+        }
+
+        double absorbedByShield = Math.Min(CurrentShield, damages);
+        CurrentShield -= absorbedByShield;
+        CurrentStructure = Math.Max(0, CurrentStructure - (damages - absorbedByShield));
+    }
+
+    public void RepairShield(double repair)
+    {
+        if (repair + CurrentShield > MaxShield)
+        {
+            CurrentShield = MaxShield;
+        }
+        else
+        {
+            CurrentShield += repair;
+        }
+    }
+
+    /// <summary>
+    /// Tire sur la cible avec toutes les armes prêtes et lui inflige le total des dégâts en une seule fois.
+    /// Virtuelle : Dart, BWings et ViperMKII ont leur propre façon de tirer.
+    /// </summary>
+    public virtual void ShootTarget(Spaceship target)
+    {
+        ShootWith(_weapons, target);
+    }
+
+    public void ReloadWeapons()
+    {
+        foreach (Weapon weapon in _weapons)
+        {
+            weapon.DecrementReload();
+        }
+    }
+
+    /// <summary>
+    /// Tire avec les armes données (une arme qui recharge renvoie 0 dégât) et
+    /// inflige le total à la cible via un seul appel à TakeDamages.
+    /// </summary>
+    protected static void ShootWith(IEnumerable<Weapon> weapons, Spaceship target)
+    {
+        double totalDamages = weapons.Sum(weapon => weapon.Shoot());
+        target.TakeDamages(totalDamages);
+    }
+
+    /// <summary>
+    /// Équipe le vaisseau d'une copie de l'arme de l'armurerie portant ce nom.
+    /// Une copie, pas l'instance de l'armurerie : sinon deux vaisseaux partageraient le même compteur de rechargement.
+    /// </summary>
+    protected void AddArmoryWeapon(string weaponName)
+    {
+        AddWeapon(Armory.Instance.CreateWeapon(weaponName, RandomGenerator));
+    }
+
+    /// <summary>Recharge immédiatement les armes du type donné (pour les vaisseaux qui ignorent leur temps de chargement).</summary>
+    protected void ForceReload(EWeaponType weaponType)
+    {
+        foreach (Weapon weapon in _weapons.Where(weapon => weapon.Type == weaponType))
+        {
+            while (!weapon.IsReady)
+            {
+                weapon.DecrementReload();
+            }
+        }
+    }
+
+    /// <summary>Détruit le vaisseau (utilisé par le kamikaze F-18 après son explosion).</summary>
+    protected void Destroy()
+    {
+        CurrentShield = 0;
+        CurrentStructure = 0;
     }
 }

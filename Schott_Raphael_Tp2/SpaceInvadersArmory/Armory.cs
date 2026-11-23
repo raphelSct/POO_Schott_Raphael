@@ -53,4 +53,18 @@ public class Armory
     {
         return _weapons.Any(armoryWeapon => armoryWeapon.Name == weapon.Name);
     }
+
+    /// <summary>
+    /// Renvoie une copie neuve de l'arme de l'armurerie portant ce nom.
+    /// La copie utilise la source de hasard donnée (Random.Shared si aucune).
+    /// </summary>
+    public Weapon CreateWeapon(string name, Random? random = null)
+    {
+        Weapon? model = _weapons.FirstOrDefault(armoryWeapon => armoryWeapon.Name == name);
+        if (model == null)
+        {
+            throw new ArmoryException($"Aucune arme nommée \"{name}\" dans l'armurerie.");
+        }
+        return new Weapon(model, random ?? Random.Shared);
+    }
 }

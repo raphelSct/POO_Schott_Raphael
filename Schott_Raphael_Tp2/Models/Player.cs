@@ -11,12 +11,12 @@ public class Player : IPlayer
     public string Alias { get; }
     public Spaceship BattleShip { get; set; }
 
-    public Player(string firstName, string lastName, string alias)
+    public Player(string firstName, string lastName, string alias, Random? random = null)
     {
         FirstName = FormatName(firstName);
         LastName = FormatName(lastName);
         Alias = alias;
-        BattleShip = new Spaceship("ViperMKII", 10, 15);
+        BattleShip = new ViperMKII(random);
     }
 
     private static string FormatName(string name)
