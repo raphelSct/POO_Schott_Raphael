@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- MSTest 3 et non 4 : la version 4 a supprimé [ExpectedException], demandé par le sujet et vu en cours -->
+    <PackageReference Include="MSTest" Version="3.11.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Schott_Raphael_Tp3\Schott_Raphael_Tp3.csproj" />
+  </ItemGroup>
+
+</Project>
